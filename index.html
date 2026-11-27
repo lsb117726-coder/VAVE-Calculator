@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAVE 方案计算器 · 多年装车量</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--line:#e3e8ef;--text:#1f2937;--muted:#6b7280;
+      --pri:#2563eb;--good:#15803d;--bad:#dc2626;--ans:#065f46;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+     font:14px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1340px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.modes{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.mode{flex:1 1 320px;text-align:left;padding:12px 16px;border-radius:12px;
+      border:1.5px solid var(--line);background:#fff;cursor:pointer;font-family:inherit}
+.mode .t{font-size:14px;font-weight:700}
+.mode .d{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.5}
+.mode.on{border-color:var(--pri);background:#eff6ff}
+.mode.on .t{color:var(--pri)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;
+             font-size:13px;background:#fbfcfe;font-family:inherit;color:var(--text)}
+input:focus,select:focus{outline:2px solid #bfdbfe;border-color:var(--pri)}
+input.err{border-color:var(--bad);background:#fef2f2}
+.ro{padding:7px 9px;background:#f8fafc;border:1px dashed var(--line);
+    border-radius:8px;font-size:13px;font-weight:700;color:var(--pri)}
+.sch-head{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.sch-head .nm{flex:1 1 220px;font-weight:700;font-size:14px}
+.sch-head .no{font-size:11px;font-weight:700;color:#fff;background:var(--pri);
+              border-radius:6px;padding:2px 7px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+table.yr{min-width:760px;margin-top:12px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12px;background:#f8fafc}
+.th-l,td.tl{text-align:left}
+td input{padding:5px 7px;font-size:13px;text-align:right}
+td input.y{width:82px} td input.v{width:112px}
+tr.hit td{background:#ecfdf5}
+tr.hit td.d-y{font-weight:700;color:var(--ans)}
+td.g{color:var(--good);font-weight:600} td.b{color:var(--bad);font-weight:600}
+.mini{padding:1px 7px;border:1px solid var(--line);background:#fff;color:var(--bad);
+      border-radius:6px;cursor:pointer;font-size:13px;line-height:1.3}
+.ans-strip{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.ab{flex:1 1 150px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.ab .k{font-size:11.5px;color:var(--muted)}
+.ab .v{font-size:19px;font-weight:700;margin-top:1px;word-break:break-all;color:var(--text)}
+.ab.main{background:#ecfdf5;border-color:#a7f3d0}
+.ab.main .v{color:var(--ans)}
+.ab.bad{background:#fef2f2;border-color:#fecaca}
+.ab.bad .v{color:var(--bad);font-size:15px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.btn{padding:8px 15px;border-radius:8px;border:1px solid var(--line);background:#fff;
+     color:var(--pri);cursor:pointer;font-size:13px;font-family:inherit;font-weight:600}
+.btn:hover{background:#eff6ff;border-color:#bfdbfe}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover{background:#1d4ed8}
+.btn.dang:hover{background:#fef2f2;border-color:#fecaca;color:var(--bad)}
+.note{font-size:11.5px;color:var(--muted);margin-top:6px}
+.note.warn{color:var(--bad)}
+details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+summary{cursor:pointer;font-size:14px;font-weight:600}
+details ul{padding-left:20px;color:#374151;font-size:13px;margin:10px 0 0}
+details li{margin:4px 0}
+code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);opacity:0;
+       background:#111827;color:#fff;padding:9px 18px;border-radius:999px;font-size:13px;
+       transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>VAVE 方案计算器</h1>
+  <div class="sub">逐年装车量（2027 / 2028 / …）× 单车用量 · 单灯降本 ⇄ 正向收益时间 双向求解</div>
+
+  <div class="modes">
+    <button class="mode on" data-mode="A">
+      <div class="t">方式一：给定目标时间 → 求单灯降本</div>
+      <div class="d">填「目标达成时间」（如 2029-06 或 2028），按逐年装车量反算单灯至少要降多少钱。</div>
+    </button>
+    <button class="mode" data-mode="B">
+      <div class="t">方式二：给定单灯降本 → 求正向收益时间</div>
+      <div class="d">填单灯降本额，按逐年装车量算出累计节约抵消投入所需的月数与达成年月。</div>
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+      <div><label>量产起点 · 年</label>
+        <input id="sopY" type="number" min="2000" max="2100" step="1" value="2027"></div>
+      <div><label>量产起点 · 月</label>
+        <select id="sopM"></select></div>
+      <div><label>方案数</label><div class="ro" id="k-n">—</div></div>
+      <div><label>投资合计（试验+开发）</label><div class="ro" id="k-inv">—</div></div>
+      <div><label>模拟年限</label><div class="ro" id="k-span">—</div></div>
+    </div>
+    <div class="note">所有「正向收益时间」均从量产起点开始计算；装车量按份日历年填写。</div>
+  </div>
+
+  <div class="card">
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="th-l">方案名称</th>
+            <th>投资合计<br>(万元)</th>
+            <th id="thAns1"></th>
+            <th id="thAns2"></th>
+            <th>达成时间</th>
+            <th>首年收益<br>(万元)</th>
+            <th>满产年收益<br>(万元)</th>
+          </tr>
+        </thead>
+        <tbody id="sumBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="cards"></div>
+
+  <div class="bar" style="margin-bottom:14px">
+    <button class="btn pri" id="addSch">+ 新增方案</button>
+    <button class="btn" id="copyBtn">复制结果（TSV）</button>
+    <button class="btn dang" id="resetBtn">恢复示例</button>
+  </div>
+
+  <details>
+    <summary>计算口径</summary>
+    <ul>
+      <li>投资 <code>I = 试验费 + 开发费</code>（模具、工装、认证费可并入这两项）</li>
+      <li>月装车量 <code>= 该年装车量 ÷ 12</code>；月灯数 <code>= 月装车量 × 单车用量</code></li>
+      <li>期间累计灯数 <code>N(M) = Σ 前 M 个月灯数</code>，支持不足整月的零头</li>
+      <li>方案一：<code>ΔP = I ÷ N(目标月数)</code>；方案二：求最小 M 使 <code>ΔP × N(M) ≥ I</code></li>
+      <li>目标时间可写 <code>2028-06</code>、<code>2028/6</code>、<code>2028</code>（按当年 12 月）或直接写月数 <code>24</code></li>
+      <li>起点年不足 12 个月的部分自动折算（如 2027-07 起点，2027 年只计入 6 个月）</li>
+      <li>「年装车量」按全年产能/需求口径填，系统只取实际落在区间内的月份</li>
+      <li>未列出的年份按前一年数值延续；起点年之前的年份计 0</li>
+      <li>未计折现、税费、材料波动与良率差异</li>
+    </ul>
+  </details>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== 基础 ===================== */
+const CAP = 480;                       // 最长模拟 40 年
+let seq = 1;
+const nid = p => p + (seq++);
+const absIdx = (y, m) => y * 12 + (m - 1);
+const calFromAbs = a => ({y: Math.floor(a / 12), m: a % 12 + 1});
+const num = x => { const v = parseFloat(x); return Number.isFinite(v) ? v : 0; };
+const n2 = (v, d = 2) => Number.isFinite(v)
+  ? v.toLocaleString('zh-CN', {minimumFractionDigits: d, maximumFractionDigits: d}) : '—';
+const wan = v => Number.isFinite(v) ? n2(v / 10000, 2) + ' 万元' : '—';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ym = a => { const c = calFromAbs(a); return c.y + '-' + String(c.m).padStart(2, '0'); };
+function humanMonths(m){
+  if(!Number.isFinite(m)) return '—';
+  const y = Math.floor(m / 12), mo = Math.round(m - y * 12);
+  if(y === 0) return mo + ' 个月';
+  return mo === 0 ? y + ' 年' : y + ' 年 ' + mo + ' 个月';
+}
+
+/* ===================== 状态 ===================== */
+const state = {mode: 'A', sop: {y: 2027, m: 1}, schemes: []};
+
+function newVol(y, v){ return {id: nid('v'), y: y, v: v}; }
+function defaultVols(){
+  const y0 = state.sop.y, base = 50000;
+  return [0,1,2,3,4].map(i => newVol(y0 + i, base + i * 5000));
+}
+function newScheme(o){
+  const s = Object.assign({
+    id: nid('s'), name: '新方案', perCar: 1,
+    test: 0, dev: 0, target: '', dp: 1, vols: []
+  }, o);
+  s.vols = (s.vols && s.vols.length) ? s.vols.map(v => newVol(v.y, v.v)) : defaultVols();
+  return s;
+}
+
+/* ===================== 计算内核 ===================== */
+function yearVol(sch, Y){
+  const list = sch.vols.slice().sort((a, b) => a.y - b.y);
+  if(!list.length || Y < list[0].y) return 0;
+  let v = 0;
+  for(const it of list){ if(it.y <= Y) v = it.v; }
+  return v;
+}
+function monthLamps(sch, sop, k){
+  const c = calFromAbs(absIdx(sop.y, sop.m) + k - 1);
+  return (sch.perCar || 0) * yearVol(sch, c.y) / 12;
+}
+function prefix(sch, sop, N){
+  const p = new Float64Array(N + 2);
+  for(let k = 1; k <= N + 1; k++) p[k] = p[k - 1] + monthLamps(sch, sop, k);
+  return p;
+}
+function cumFrom(p, M){
+  if(!(M > 0)) return 0;
+  const w = Math.min(Math.floor(M + 1e-9), p.length - 2);
+  const f = M - w;
+  return p[w] + (f > 1e-9 ? (p[w + 1] - p[w]) * f : 0);
+}
+function yearMonthRange(Y, sop, horizon){
+  const s0 = absIdx(sop.y, sop.m);
+  const a = Math.max(absIdx(Y, 1), s0);
+  const b = Math.min(absIdx(Y, 12), s0 + horizon - 1);
+  return Math.max(0, b - a + 1);
+}
+function parseTarget(text, sop){
+  const t = String(text || '').trim();
+  if(!t) return null;
+  const s0 = absIdx(sop.y, sop.m);
+  let m = t.match(/^(\d{4})\s*[-年\/.]\s*(\d{1,2})\s*月?$/);
+  if(m){
+    const y = +m[1], mo = Math.min(12, Math.max(1, +m[2]));
+    return {months: Math.max(1, absIdx(y, mo) - s0 + 1), label: y + '-' + String(mo).padStart(2, '0')};
+  }
+  m = t.match(/^(\d{4})$/);
+  if(m){
+    const y = +m[1];
+    return {months: Math.max(1, absIdx(y, 12) - s0 + 1), label: y + '-12'};
+  }
+  m = t.match(/^(\d+(?:\.\d+)?)$/);
+  if(m) return {months: Math.max(0.1, +m[1]), label: null};
+  return null;
+}
+
+function computeAll(sch, sop){
+  const I = (sch.test || 0) + (sch.dev || 0);
+  const pre = prefix(sch, sop, CAP);
+  const out = {I, ok: true, note: '', months: 0, dp: 0, targetLabel: '', years: []};
+
+  if(state.mode === 'A'){
+    const t = parseTarget(sch.target, sop);
+    if(!t){
+      out.ok = false; out.months = NaN;
+      out.note = '目标时间未填写或格式不对，请填如 2029-06 / 2028 / 24';
+    } else {
+      out.targetLabel = t.label;
+      out.months = Math.min(t.months, CAP);
+      const L = cumFrom(pre, out.months);
+      out.dp = L > 0 ? I / L : NaN;
+      if(I > 0 && !(out.dp > 0)){
+        out.ok = false; out.note = '该期间内无装车量，请检查起点年份与装车量';
+      }
+    }
+  } else {
+    out.dp = Math.max(0, sch.dp || 0);
+    if(I <= 0){
+      out.months = 0;
+    } else if(!(out.dp > 0)){
+      out.months = NaN; out.ok = false; out.note = '请填写单灯降本';
+    } else if(out.dp * cumFrom(pre, CAP) < I){
+      out.months = NaN; out.ok = false; out.note = '40 年内仍无法回收，请核对降本额与装车量';
+    } else {
+      let lo = 0, hi = CAP;
+      for(let i = 0; i < 100; i++){
+        const mid = (lo + hi) / 2;
+        if(out.dp * cumFrom(pre, mid) >= I) hi = mid; else lo = mid;
+      }
+      out.months = (lo + hi) / 2;
+    }
+  }
+
+  const fin = Number.isFinite(out.months) && Number.isFinite(out.dp);
+  out.goalAbs = fin ? absIdx(sop.y, sop.m) + Math.max(1, Math.ceil(out.months)) - 1 : NaN;
+  out.first12 = Number.isFinite(out.dp) ? out.dp * cumFrom(pre, 12) : NaN;
+
+  /* 年度明细 */
+  const list = sch.vols.slice().sort((a, b) => a.y - b.y);
+  const lastY = list.length ? Math.max(sop.y, list[list.length - 1].y) : sop.y;
+  const horizon = absIdx(lastY, 12) - absIdx(sop.y, sop.m) + 1;
+  let cum = 0, hitSet = false;
+  out.years = list.map(it => {
+    const mc = yearMonthRange(it.y, sop, horizon);
+    const lamps = (sch.perCar || 0) * (it.v || 0) / 12 * mc;
+    const save = Number.isFinite(out.dp) ? out.dp * lamps : NaN;
+    if(Number.isFinite(save)) cum += save;
+    const net = Number.isFinite(save) ? cum - I : NaN;
+    const hit = fin && !hitSet && it.y === calFromAbs(out.goalAbs).y;
+    if(hit) hitSet = true;
+    return {id: it.id, y: it.y, v: it.v, mc, lamps, save,
+            cum: Number.isFinite(save) ? cum : NaN, net, hit};
+  });
+  out.mature = Number.isFinite(out.dp) && list.length
+    ? out.dp * (sch.perCar || 0) * yearVol(sch, list[list.length - 1].y) : NaN;
+  out.lampsAtGoal = fin ? cumFrom(pre, out.months) : NaN;
+  return out;
+}
+
+/* ===================== 渲染 ===================== */
+function cardHTML(sch, si){
+  const list = sch.vols.slice().sort((a, b) => a.y - b.y);
+  const rows = list.map(it => `
+    <tr class="yr-row" data-vid="${it.id}">
+      <td class="tl"><input class="y" type="number" step="1" min="2000" max="2100"
+           value="${it.y}" data-si="${si}" data-vid="${it.id}" data-f="y"></td>
+      <td><input class="v" type="number" step="1000" min="0"
+           value="${it.v}" data-si="${si}" data-vid="${it.id}" data-f="v"></td>
+      <td class="d-mc"></td>
+      <td class="d-lamps"></td>
+      <td class="d-save"></td>
+      <td class="d-cum"></td>
+      <td class="d-net"></td>
+      <td class="d-st"></td>
+      <td><button class="mini" data-delyr="${si}:${it.id}">×</button></td>
+    </tr>`).join('');
+
+  const A = state.mode === 'A';
+  return `<div class="card" data-si="${si}" data-sid="${sch.id}">
+    <div class="sch-head">
+      <span class="no">方案 ${si + 1}</span>
+      <input class="nm" type="text" value="${esc(sch.name)}" data-si="${si}" data-f="name" placeholder="方案名称">
+      <button class="mini" data-delsch="${si}">删除方案</button>
+    </div>
+    <div class="grid">
+      <div><label>单车用量（个/车）</label>
+        <input type="number" min="0" step="1" value="${sch.perCar}" data-si="${si}" data-f="perCar"></div>
+      <div><label>试验费（元）</label>
+        <input type="number" min="0" step="1000" value="${sch.test}" data-si="${si}" data-f="test"></div>
+      <div><label>开发费（元）</label>
+        <input type="number" min="0" step="1000" value="${sch.dev}" data-si="${si}" data-f="dev"></div>
+      <div><label>投资合计</label><div class="ro d-inv">—</div></div>
+      <div>${A
+        ? `<label>目标达成时间</label>
+           <input class="${sch.target ? '' : 'err'}" type="text" value="${esc(sch.target)}"
+                  placeholder="2029-06 / 2028 / 24" data-si="${si}" data-f="target">
+           <div class="note d-tinfo"></div>`
+        : `<label>单灯降本（元/个）</label>
+           <input type="number" min="0" step="0.01" value="${sch.dp}" data-si="${si}" data-f="dp">`}
+      </div>
+    </div>
+
+    <div class="scroll">
+      <table class="yr">
+        <thead>
+          <tr>
+            <th class="th-l">年份</th>
+            <th>年装车量（件）</th>
+            <th>计入月数</th>
+            <th>灯数（个）</th>
+            <th>该年降本（万元）</th>
+            <th>累计降本（万元）</th>
+            <th>累计净收益（万元）</th>
+            <th>状态</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="bar">
+      <button class="btn addyr" data-si="${si}">+ 年份</button>
+      <span class="note">正收益时间从量产起点计，首年不足 12 个月按实际月份折算</span>
+    </div>
+
+    <div class="ans-strip">
+      <div class="ab main">
+        <div class="k">${A ? '需单灯降本' : '正向收益时间'}</div>
+        <div class="v d-ans">—</div>
+      </div>
+      <div class="ab"><div class="k">达成时间</div><div class="v d-goal" style="font-size:16px">—</div></div>
+      <div class="ab"><div class="k">首年收益（12 个月）</div><div class="v d-f12">—</div></div>
+      <div class="ab"><div class="k">满产年收益</div><div class="v d-mat">—</div></div>
+      <div class="ab"><div class="k">达成时累计灯数</div><div class="v d-lamps2" style="font-size:16px">—</div></div>
+    </div>
+    <div class="note d-note"></div>
+  </div>`;
+}
+
+function setHeaders(){
+  const A = state.mode === 'A';
+  document.getElementById('thAns1').textContent = A ? '目标回期(月)' : '正向收益时间(月)';
+  document.getElementById('thAns2').textContent = A ? '需单灯降本(元)' : '单灯降本(元)';
+}
+
+function render(){
+  setHeaders();
+  document.getElementById('cards').innerHTML =
+    state.schemes.map((s, i) => cardHTML(s, i)).join('') ||
+    '<div class="card" style="text-align:center;color:#9ca3af">还没有方案，点下方「+ 新增方案」开始</div>';
+  refresh();
+}
+
+function refresh(){
+  const sop = state.sop, A = state.mode === 'A';
+  let tInv = 0, maxY = sop.y, sumRows = '';
+
+  state.schemes.forEach((sch, si) => {
+    const res = computeAll(sch, sop);
+    tInv += res.I;
+    sch.vols.forEach(v => { if(v.y > maxY) maxY = v.y; });
+    const card = document.querySelector(`[data-si="${si}"][data-sid]`);
+    if(!card) return;
+
+    card.querySelector('.d-inv').textContent = wan(res.I);
+
+    /* 年度明细 */
+    const map = {};
+    res.years.forEach(y => { map[y.id] = y; });
+    card.querySelectorAll('.yr-row').forEach(tr => {
+      const d = map[tr.dataset.vid];
+      if(!d) return;
+      tr.classList.toggle('hit', !!d.hit);
+      tr.querySelector('.d-mc').textContent = d.mc;
+      tr.querySelector('.d-lamps').textContent = n2(d.lamps, 0);
+      tr.querySelector('.d-save').textContent = n2(d.save / 10000, 2);
+      const cumCell = tr.querySelector('.d-cum');
+      cumCell.textContent = n2(d.cum / 10000, 2);
+      const netCell = tr.querySelector('.d-net');
+      netCell.textContent = n2(d.net / 10000, 2);
+      netCell.className = 'd-net ' + (Number.isFinite(d.net) ? (d.net >= 0 ? 'g' : 'b') : '');
+      const st = tr.querySelector('.d-st');
+      if(d.hit){ st.textContent = '达成年'; st.className = 'd-st g'; }
+      else if(Number.isFinite(d.net) && d.net >= 0){ st.textContent = '已回收'; st.className = 'd-st g'; }
+      else { st.textContent = '未回收'; st.className = 'd-st b'; }
+    });
+
+    /* 答案区 */
+    const ansEl = card.querySelector('.d-ans');
+    const ansBox = card.querySelector('.ab.main');
+    ansBox.className = 'ab main';
+    if(A){
+      if(Number.isFinite(res.dp) && res.dp > 0){
+        ansEl.textContent = n2(res.dp, 2) + ' 元/个';
+      } else {
+        ansEl.textContent = res.note || '数据不足';
+        ansEl.style.fontSize = '14px';
+        ansBox.className = 'ab main bad';
+      }
+    } else {
+      if(Number.isFinite(res.months)){
+        ansEl.textContent = n2(res.months, 1) + ' 个月';
+      } else {
+        ansEl.textContent = res.note || '无法回收';
+        ansEl.style.fontSize = '14px';
+        ansBox.className = 'ab main bad';
+      }
+    }
+    if(A && Number.isFinite(res.dp)) ansEl.style.fontSize = '19px';
+
+    const tinfo = card.querySelector('.d-tinfo');
+    if(tinfo){
+      tinfo.className = 'note d-tinfo' + (res.ok ? '' : ' warn');
+      tinfo.textContent = res.ok && Number.isFinite(res.months)
+        ? '= 起点后 ' + n2(res.months, 1) + ' 个月（' + humanMonths(res.months) + '）'
+        : (res.note || '');
+    }
+
+    card.querySelector('.d-goal').textContent =
+      Number.isFinite(res.goalAbs) ? ym(res.goalAbs) + ' · ' + humanMonths(res.months) : '—';
+    card.querySelector('.d-f12').textContent =
+      Number.isFinite(res.first12) ? wan(res.first12) : '—';
+    card.querySelector('.d-mat').textContent =
+      Number.isFinite(res.mature) ? wan(res.mature) + '/年' : '—';
+    card.querySelector('.d-lamps2').textContent =
+      Number.isFinite(res.lampsAtGoal) ? n2(res.lampsAtGoal, 0) + ' 个' : '—';
+
+    const noteEl = card.querySelector('.d-note');
+    noteEl.textContent = (A ? '' : (res.ok ? '' : res.note));
+    noteEl.className = 'note d-note' + (res.ok ? '' : ' warn');
+
+    /* 汇总行 */
+    sumRows += `<tr>
+      <td class="tl">${esc(sch.name || '（未命名）')}</td>
+      <td>${n2(res.I / 10000, 2)}</td>
+      <td>${Number.isFinite(res.months) ? n2(res.months, 1) : '—'}</td>
+      <td>${Number.isFinite(res.dp) ? n2(res.dp, 2) : '—'}</td>
+      <td>${Number.isFinite(res.goalAbs) ? ym(res.goalAbs) : '—'}</td>
+      <td>${Number.isFinite(res.first12) ? n2(res.first12 / 10000, 2) : '—'}</td>
+      <td>${Number.isFinite(res.mature) ? n2(res.mature / 10000, 2) : '—'}</td>
+    </tr>`;
+  });
+
+  document.getElementById('sumBody').innerHTML = sumRows || '<tr><td colspan="7" class="tl">—</td></tr>';
+  document.getElementById('k-n').textContent = state.schemes.length;
+  document.getElementById('k-inv').textContent = wan(tInv);
+  document.getElementById('k-span').textContent = sop.y + ' – ' + maxY;
+}
+
+/* ===================== 交互 ===================== */
+function sortVols(sch){ sch.vols.sort((a, b) => a.y - b.y); }
+
+document.getElementById('cards').addEventListener('input', e => {
+  const t = e.target;
+  const si = +t.dataset.si;
+  const sch = state.schemes[si];
+  if(!sch) return;
+  const f = t.dataset.f;
+  if(f === 'y' || f === 'v'){
+    const vv = sch.vols.find(x => x.id === t.dataset.vid);
+    if(!vv) return;
+    vv[f] = f === 'y' ? Math.round(num(t.value)) : Math.max(0, num(t.value));
+  } else if(f === 'name'){
+    sch.name = t.value;
+  } else if(f === 'target'){
+    sch.target = t.value;
+    t.classList.toggle('err', !parseTarget(t.value, state.sop));
+  } else if(f){
+    sch[f] = Math.max(0, num(t.value));
+  }
+  refresh();
+});
+document.getElementById('cards').addEventListener('change', e => {
+  const t = e.target;
+  if(t.dataset.f === 'y'){
+    const sch = state.schemes[+t.dataset.si];
+    if(sch){ sortVols(sch); render(); }
+  }
+});
+document.getElementById('cards').addEventListener('click', e => {
+  const dy = e.target.closest('[data-delyr]');
+  if(dy){
+    const [si, vid] = dy.dataset.delyr.split(':');
+    const sch = state.schemes[+si];
+    sch.vols = sch.vols.filter(v => v.id !== vid);
+    render(); return;
+  }
+  const ds = e.target.closest('[data-delsch]');
+  if(ds){ state.schemes.splice(+ds.dataset.delsch, 1); render(); return; }
+  const ay = e.target.closest('.addyr');
+  if(ay){
+    const sch = state.schemes[+ay.dataset.si];
+    const y = sch.vols.length ? Math.max.apply(null, sch.vols.map(v => v.y)) + 1 : state.sop.y;
+    const last = sch.vols.length ? yearVol(sch, Math.max.apply(null, sch.vols.map(v => v.y))) : 50000;
+    sch.vols.push(newVol(y, last));
+    sortVols(sch); render();
+  }
+});
+document.querySelectorAll('.mode').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.mode').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    state.mode = b.dataset.mode;
+    render();
+  });
+});
+document.getElementById('addSch').addEventListener('click', () => {
+  state.schemes.push(newScheme({name: '新方案 ' + (state.schemes.length + 1)}));
+  render();
+});
+document.getElementById('resetBtn').addEventListener('click', () => { seed(); render(); });
+
+const sopY = document.getElementById('sopY');
+const sopM = document.getElementById('sopM');
+for(let m = 1; m <= 12; m++){
+  const o = document.createElement('option');
+  o.value = m; o.textContent = m + ' 月';
+  sopM.appendChild(o);
+}
+function readSop(){
+  state.sop.y = Math.min(2100, Math.max(2000, Math.round(num(sopY.value) || 2027)));
+  state.sop.m = Math.min(12, Math.max(1, Math.round(num(sopM.value) || 1)));
+}
+sopY.addEventListener('input', () => { readSop(); refresh(); });
+sopM.addEventListener('change', () => { readSop(); refresh(); });
+
+/* 复制 */
+document.getElementById('copyBtn').addEventListener('click', () => {
+  const A = state.mode === 'A';
+  const L = [['方案名称','单车用量(个/车)','投资合计(元)',
+    A?'目标时间':'单灯降本(元)',
+    A?'需单灯降本(元)':'正向收益时间(月)',
+    '达成时间','首年收益(万元)','满产年收益(万元)'].join('\t')];
+  state.schemes.forEach(sch => {
+    const r = computeAll(sch, state.sop);
+    L.push([sch.name, sch.perCar, r.I,
+      A ? (sch.target || '') : sch.dp,
+      A ? (Number.isFinite(r.dp) ? r.dp.toFixed(2) : '-') : (Number.isFinite(r.months) ? r.months.toFixed(1) : '-'),
+      Number.isFinite(r.goalAbs) ? ym(r.goalAbs) : '-',
+      Number.isFinite(r.first12) ? (r.first12 / 10000).toFixed(2) : '-',
+      Number.isFinite(r.mature) ? (r.mature / 10000).toFixed(2) : '-'].join('\t'));
+    L.push(['  年份','年装车量','计入月数','灯数','该年降本(元)','累计净收益(元)'].join('\t'));
+    r.years.forEach(y => L.push(['  ' + y.y, y.v, y.mc, y.lamps.toFixed(0),
+      Number.isFinite(y.save) ? y.save.toFixed(0) : '-',
+      Number.isFinite(y.net) ? y.net.toFixed(0) : '-'].join('\t')));
+    L.push('');
+  });
+  navigator.clipboard.writeText(L.join('\n'))
+    .then(() => toast('已复到剪贴板，可直接粘贴进 Excel'))
+    .catch(() => toast('复制失败，请手动选取表格'));
+});
+let tT;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(tT); tT = setTimeout(() => el.classList.remove('on'), 1800);
+}
+
+/* ===================== 示例数据 ===================== */
+function seed(){
+  state.sop = {y: 2027, m: 1};
+  sopY.value = 2027; sopM.value = 1;
+  state.schemes = [
+    newScheme({name: '方案A · 灯壳平台化', perCar: 2, test: 300000, dev: 500000,
+      target: '2029-06', dp: 3,
+      vols: [{y:2027,v:50000},{y:2028,v:55000},{y:2029,v:60000},
+             {y:2030,v:65000},{y:2031,v:65000}]}),
+    newScheme({name: '方案B · 光源与控制降本', perCar: 4, test: 120000, dev: 260000,
+      target: '2028-12', dp: 1.5,
+      vols: [{y:2027,v:30000},{y:2028,v:40000},{y:2029,v:45000},
+             {y:2030,v:50000},{y:2031,v:52000}]})
+  ];
+}
+seed();
+render();
+</script>
+</body>
+</html>

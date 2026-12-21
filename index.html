@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VAVE 方案计算器 · 多年装车量</title>
+<title>VAVE 方案计算器 v2.0.1 · 任务归档</title>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--line:#e3e8ef;--text:#1f2937;--muted:#6b7280;
       --pri:#2563eb;--good:#15803d;--bad:#dc2626;--ans:#065f46;}
@@ -72,12 +72,70 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
        background:#111827;color:#fff;padding:9px 18px;border-radius:999px;font-size:13px;
        transition:.25s;pointer-events:none;z-index:9}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+/* 任务档案：沿用计算区排版，用暖白及绿边区分整份任务的操作。 */
+.archive-tools,.archive-dialog{--folio-paper:#f2f0eb;--folio-green:#006241;--folio-action:#00754a;
+  --folio-ink:#1e3932;--folio-rule:#d8dfd9;--folio-tint:#d4e9e2}
+.version{margin-left:5px;color:#4b5e53;font-size:12px;font-weight:600;vertical-align:middle}
+.archive-tools{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;
+  margin-bottom:14px;padding:12px 14px;border:1px solid var(--folio-rule);border-inline-start:4px solid var(--folio-green);
+  border-radius:12px;background:var(--folio-paper)}
+.archive-field{flex:1 1 210px;min-width:0;max-width:360px}
+.archive-field label{color:var(--folio-ink);font-weight:600}
+.archive-field input{background:#fff;border-color:var(--folio-rule)}
+.archive-state{flex:1 1 130px;align-self:end;min-width:0;padding:7px 0;color:#4b5e53;font-size:12px;overflow-wrap:anywhere}
+.archive-state[data-dirty="true"]{color:#82510d;font-weight:600}
+.archive-actions,.archive-footer{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.archive-btn{min-height:36px;padding:6px 14px;border:1px solid var(--folio-green);border-radius:50px;
+  background:transparent;color:var(--folio-green);cursor:pointer;font:inherit;font-size:13px;font-weight:600;
+  transition:background .15s,transform .15s}
+.archive-btn:hover{background:var(--folio-tint)}
+.archive-btn:active{transform:scale(.95)}
+.archive-count{display:inline-block;min-width:1.6em;margin-inline-start:4px;padding:0 5px;
+  border-radius:50px;background:var(--folio-tint);text-align:center;font-variant-numeric:tabular-nums}
+.archive-btn:focus-visible,.archive-field input:focus-visible{outline:2px solid var(--folio-action);outline-offset:2px}
+.archive-btn[disabled]{cursor:wait;opacity:.6}
+.archive-btn.filled{color:#fff;background:var(--folio-action);border-color:var(--folio-action)}
+.archive-btn.filled:hover{background:var(--folio-green)}
+.archive-btn.danger{color:#a32424;border-color:#a32424}
+.archive-btn.danger:hover{background:#fff0ef}
+.archive-dialog{width:min(540px,calc(100% - 32px));max-height:calc(100% - 32px);padding:0;
+  border:1px solid var(--folio-rule);border-radius:12px;color:var(--folio-ink);background:#fff;
+  box-shadow:0 3px 8px #1e39321a,0 16px 44px #1e393222}
+.archive-dialog::backdrop{background:#17292372}
+.archive-head{padding:18px 20px 14px;background:var(--folio-paper);border-bottom:1px solid var(--folio-rule)}
+.archive-head h2{margin:0 0 4px;font-size:20px}
+.archive-head p,.archive-confirm p{margin:0;color:#43574d;overflow-wrap:anywhere}
+.archive-body,.archive-confirm{padding:14px 20px 18px}
+.archive-footer{justify-content:flex-end;margin-top:14px}
+.archive-list{list-style:none;margin:0;padding:0;max-height:44vh;overflow:auto}
+.archive-entry{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--folio-rule)}
+.archive-entry div{min-width:0;overflow-wrap:anywhere}
+.archive-entry button{flex-shrink:0}
+.archive-entry strong,.archive-entry small{display:block}
+.archive-entry small{color:#4b5e53;font-size:12px;font-variant-numeric:tabular-nums}
+.archive-empty,.archive-feedback{color:#4b5e53;margin:8px 0}
+.archive-feedback[data-error="true"]{color:#a32424}
+.archive-feedback:empty{margin:0}
+@media(max-width:560px){.archive-field{max-width:none}.archive-state{padding:0}.archive-actions{width:100%}}
+@media(prefers-reduced-motion:reduce){.archive-btn,.toast{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>VAVE 方案计算器</h1>
+  <h1>VAVE 方案计算器 <small class="version">v2.0.1 · 任务归档版</small></h1>
   <div class="sub">逐年装车量（2027 / 2028 / …）× 单车用量 · 单灯降本 ⇄ 正向收益时间 双向求解</div>
+
+  <section class="archive-tools" aria-label="任务归档">
+    <div class="archive-field">
+      <label for="taskName">当前任务名称</label>
+      <input id="taskName" type="text" value="VAVE 示例任务" placeholder="例如：灯壳平台化降本" maxlength="80" autocomplete="off">
+    </div>
+    <div class="archive-state" id="taskStatus" role="status"></div>
+    <div class="archive-actions">
+      <button type="button" class="archive-btn" id="historyBtn" aria-haspopup="dialog">历史任务 <span class="archive-count" id="historyCount">0</span></button>
+      <button type="button" class="archive-btn filled" id="saveTask">保存任务</button>
+    </div>
+  </section>
 
   <div class="modes">
     <button class="mode on" data-mode="A">
@@ -145,7 +203,33 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
     </ul>
   </details>
 </div>
-<div class="toast" id="toast"></div>
+<dialog class="archive-dialog" id="historyDialog" aria-labelledby="historyTitle">
+  <div class="archive-head">
+    <h2 id="historyTitle">历史任务</h2>
+    <p>这里显示本次打开页面后保存或读入的档案。要找回之前的任务，请选择下载过的 .json 档案。</p>
+  </div>
+  <div class="archive-body">
+    <p class="archive-empty" id="historyEmpty">暂无档案。先保存当前任务，或选择已有档案。</p>
+    <ul class="archive-list" id="historyList" aria-label="任务档案"></ul>
+    <p class="archive-feedback" id="historyFeedback" role="status"></p>
+    <div class="archive-footer">
+      <input id="historyFile" type="file" accept=".json,application/json" aria-label="选择本地任务档案" hidden>
+      <button type="button" class="archive-btn" id="closeHistory">关闭</button>
+      <button type="button" class="archive-btn filled" id="pickArchive" autofocus>选择本地档案</button>
+    </div>
+  </div>
+</dialog>
+<dialog class="archive-dialog" id="replaceDialog" aria-labelledby="replaceTitle" aria-describedby="replaceMessage">
+  <div class="archive-head"><h2 id="replaceTitle">替换当前任务？</h2></div>
+  <div class="archive-confirm">
+    <p id="replaceMessage"></p>
+    <div class="archive-footer">
+      <button type="button" class="archive-btn" id="cancelReplace" autofocus>取消</button>
+      <button type="button" class="archive-btn danger" id="confirmReplace">替换并调出</button>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast" aria-live="polite"></div>
 
 <script>
 /* ===================== 基础 ===================== */
@@ -483,6 +567,7 @@ function refresh(){
   document.getElementById('k-n').textContent = state.schemes.length;
   document.getElementById('k-inv').textContent = wan(tInv);
   document.getElementById('k-span').textContent = sop.y + ' – ' + maxY;
+  updateTaskStatus();
 }
 
 /* ===================== 交互 ===================== */
@@ -536,9 +621,8 @@ document.getElementById('cards').addEventListener('click', e => {
 });
 document.querySelectorAll('.mode').forEach(b => {
   b.addEventListener('click', () => {
-    document.querySelectorAll('.mode').forEach(x => x.classList.remove('on'));
-    b.classList.add('on');
     state.mode = b.dataset.mode;
+    syncModeControls();
     render();
   });
 });
@@ -546,7 +630,13 @@ document.getElementById('addSch').addEventListener('click', () => {
   state.schemes.push(newScheme({name: '新方案 ' + (state.schemes.length + 1)}));
   render();
 });
-document.getElementById('resetBtn').addEventListener('click', () => { seed(); render(); });
+document.getElementById('resetBtn').addEventListener('click', () => {
+  seed();
+  taskName.value = 'VAVE 示例任务';
+  taskOrigin = '本任务尚未归档';
+  taskBaseline = JSON.stringify(taskSnapshot());
+  render();
+});
 
 const sopY = document.getElementById('sopY');
 const sopM = document.getElementById('sopM');
@@ -594,6 +684,248 @@ function toast(msg){
   clearTimeout(tT); tT = setTimeout(() => el.classList.remove('on'), 1800);
 }
 
+/* ===================== 任务归档（本地文件 + 本次历史） ===================== */
+const ARCHIVE_FORMAT = 'vave-task';
+const ARCHIVE_VERSION = 1;
+const MAX_FILE_SIZE = 512 * 1024;
+const MAX_SCHEMES = 100;
+const MAX_VOLUME_ROWS = 2000;
+const MAX_HISTORY = 50;
+const taskName = document.getElementById('taskName');
+const taskStatus = document.getElementById('taskStatus');
+const historyBtn = document.getElementById('historyBtn');
+const historyDialog = document.getElementById('historyDialog');
+const historyList = document.getElementById('historyList');
+const historyEmpty = document.getElementById('historyEmpty');
+const historyFeedback = document.getElementById('historyFeedback');
+const historyFile = document.getElementById('historyFile');
+const pickArchive = document.getElementById('pickArchive');
+const replaceDialog = document.getElementById('replaceDialog');
+const archiveTime = new Intl.DateTimeFormat('zh-CN', {dateStyle:'medium', timeStyle:'medium', hour12:false});
+const taskHistory = [];
+let taskBaseline = '';
+let taskOrigin = '本任务尚未归档';
+let pendingArchive = null;
+let fileRequest = 0;
+
+function taskSnapshot(name = taskName.value){
+  return {name, mode:state.mode, sop:{...state.sop}, schemes:state.schemes.map(s => ({
+    name:s.name, perCar:s.perCar, test:s.test, dev:s.dev, target:s.target, dp:s.dp,
+    vols:s.vols.map(({y,v}) => ({y,v}))
+  }))};
+}
+
+function taskHasEdits(){ return JSON.stringify(taskSnapshot()) !== taskBaseline; }
+function updateTaskStatus(){
+  const dirty = taskHasEdits();
+  const text = dirty ? '有未保存的修改' : taskOrigin;
+  taskStatus.dataset.dirty = String(dirty);
+  if(taskStatus.textContent !== text) taskStatus.textContent = text;
+}
+
+taskName.addEventListener('input', updateTaskStatus);
+
+function validateArchive(raw){
+  const require = (ok, reason) => { if(!ok) throw new Error(reason); };
+  const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const line = (x, limit) => typeof x === 'string' && x.length <= limit && !/[\r\n\x00]/.test(x);
+  const amount = x => Number.isFinite(x) && x >= 0;
+  require(record(raw) && raw.format === ARCHIVE_FORMAT, '这不是 VAVE 任务档案。');
+  require(raw.version === ARCHIVE_VERSION, '档案版本不兼容，请用生成该档案的版本打开。');
+  require(typeof raw.savedAt === 'string' && raw.savedAt.length <= 30 &&
+    Number.isFinite(Date.parse(raw.savedAt)), '档案的保存时间无效。');
+  const d = raw.task;
+  require(record(d) && line(d.name, 80) && d.name.trim(), '任务名称无效。');
+  require(d.mode === 'A' || d.mode === 'B', '计算方式无效。');
+  require(record(d.sop) && Number.isInteger(d.sop.y) && d.sop.y >= 2000 && d.sop.y <= 2100 &&
+    Number.isInteger(d.sop.m) && d.sop.m >= 1 && d.sop.m <= 12, '量产起点无效。');
+  require(Array.isArray(d.schemes), '方案数据缺失或无效。');
+  require(d.schemes.length <= MAX_SCHEMES, `每份档案最多可保存 ${MAX_SCHEMES} 个方案。`);
+  let totalRows = 0;
+  const schemes = d.schemes.map((s, i) => {
+    const label = `方案 ${i + 1}`;
+    require(record(s) && line(s.name, 512) && line(s.target, 512), `${label}的名称或目标时间无效，最长 512 个字符。`);
+    require([s.perCar, s.test, s.dev, s.dp].every(amount), `${label}的单车用量、费用或降本额无效。`);
+    require(Array.isArray(s.vols), `${label}的年度装车量数据无效。`);
+    totalRows += s.vols.length;
+    require(totalRows <= MAX_VOLUME_ROWS, `每份档案最多可保存 ${MAX_VOLUME_ROWS} 条年度装车量。`);
+    const vols = s.vols.map((row, j) => {
+      require(record(row) && Number.isInteger(row.y) && Number.isSafeInteger(row.y * 12) && amount(row.v),
+        `${label}第 ${j + 1} 条装车量的年份或数量无效。`);
+      return {y:row.y, v:row.v};
+    });
+    return {name:s.name, perCar:s.perCar, test:s.test, dev:s.dev, target:s.target, dp:s.dp, vols};
+  });
+  return {format:ARCHIVE_FORMAT, version:ARCHIVE_VERSION, savedAt:new Date(raw.savedAt).toISOString(),
+    task:{name:d.name, mode:d.mode, sop:{y:d.sop.y,m:d.sop.m}, schemes}};
+}
+
+function archiveNotice(text, error = false){
+  historyFeedback.textContent = text;
+  historyFeedback.dataset.error = String(error);
+}
+
+function renderHistory(){
+  historyEmpty.hidden = taskHistory.length > 0;
+  historyList.replaceChildren();
+  for(const entry of taskHistory){
+    const {task, savedAt} = entry.archive;
+    const row = document.createElement('li');
+    row.className = 'archive-entry';
+    const text = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = task.name;
+    const meta = document.createElement('small');
+    meta.textContent = `${archiveTime.format(new Date(savedAt))} · ${task.schemes.length} 个方案 · 方式${task.mode === 'A' ? '一' : '二'}`;
+    text.append(name, meta);
+    const load = document.createElement('button');
+    load.type = 'button';
+    load.className = 'archive-btn';
+    load.textContent = '调出';
+    load.setAttribute('aria-label', '调出 ' + task.name);
+    load.addEventListener('click', () => requestRestore(entry.archive));
+    row.append(text, load);
+    historyList.append(row);
+  }
+}
+
+function rememberArchive(archive){
+  const key = JSON.stringify(archive);
+  const existing = taskHistory.findIndex(entry => entry.key === key);
+  if(existing < 0){
+    taskHistory.unshift({archive, key});
+    taskHistory.sort((a, b) => Date.parse(b.archive.savedAt) - Date.parse(a.archive.savedAt));
+    if(taskHistory.length > MAX_HISTORY){
+      // 保留刚读入的旧档案，以便立即调出。
+      const last = taskHistory.length - 1;
+      taskHistory.splice(taskHistory[last].key === key ? last - 1 : last, 1);
+    }
+  }
+  document.getElementById('historyCount').textContent = taskHistory.length;
+  if(historyDialog.open) renderHistory();
+}
+
+function downloadArchive(archive){
+  const data = new Blob([JSON.stringify(archive, null, 2) + '\n'], {type:'application/json'});
+  if(data.size > MAX_FILE_SIZE) throw new Error('档案超过 512 KB，请减少方案或年度行后再保存。');
+  const title = Array.from(archive.task.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')).slice(0, 36).join('');
+  const stamp = archive.savedAt.replace(/[:.]/g, '-');
+  const url = URL.createObjectURL(data);
+  const link = document.createElement('a');
+  link.download = `VAVE-${title}-${stamp}.json`;
+  link.href = url;
+  document.body.append(link);
+  try{ link.click(); }
+  finally{
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+}
+
+document.getElementById('saveTask').addEventListener('click', () => {
+  try{
+    const archive = validateArchive({format:ARCHIVE_FORMAT, version:ARCHIVE_VERSION,
+      savedAt:new Date().toISOString(), task:taskSnapshot(taskName.value.trim() || '未命名任务')});
+    downloadArchive(archive);
+    rememberArchive(archive);
+    taskName.value = archive.task.name;
+    taskBaseline = JSON.stringify(taskSnapshot());
+    taskOrigin = '已生成档案 · 请确认下载';
+    updateTaskStatus();
+    toast('已发起下载。请保留 .json 档案，方便下次调出。');
+  } catch(err){
+    taskStatus.textContent = `未能保存：${err.message}`;
+    taskStatus.dataset.dirty = 'true';
+  }
+});
+
+function closeHistory(){
+  fileRequest++;
+  pickArchive.disabled = false;
+  historyDialog.close();
+}
+
+historyBtn.addEventListener('click', () => {
+  renderHistory();
+  archiveNotice('');
+  historyDialog.showModal();
+});
+document.getElementById('closeHistory').addEventListener('click', closeHistory);
+historyDialog.addEventListener('cancel', e => { e.preventDefault(); closeHistory(); });
+pickArchive.addEventListener('click', () => historyFile.click());
+historyFile.addEventListener('change', async () => {
+  const file = historyFile.files[0];
+  historyFile.value = '';
+  if(!file) return;
+  const request = ++fileRequest;
+  pickArchive.disabled = true;
+  archiveNotice('正在读取档案…');
+  try{
+    if(file.size > MAX_FILE_SIZE) throw new Error('文件超过 512 KB，请选择本工具保存的任务档案。');
+    const text = await file.text();
+    if(request !== fileRequest || !historyDialog.open) return;
+    let raw;
+    try{ raw = JSON.parse(text); }
+    catch{ throw new Error('文件不是有效的 JSON，请重新选择本工具保存的档案。'); }
+    const archive = validateArchive(raw);
+    rememberArchive(archive);
+    archiveNotice('档案已读入。点击对应任务的「调出」继续编辑。');
+  } catch(err){
+    if(request === fileRequest && historyDialog.open) archiveNotice(err.message || '无法读取此文件，请重试。', true);
+  } finally{
+    if(request === fileRequest){
+      pickArchive.disabled = false;
+      if(historyDialog.open && document.activeElement === document.body) pickArchive.focus();
+    }
+  }
+});
+
+function syncModeControls(){
+  document.querySelectorAll('.mode').forEach(b => {
+    const selected = b.dataset.mode === state.mode;
+    b.classList.toggle('on', selected);
+    b.setAttribute('aria-pressed', String(selected));
+  });
+}
+
+function restoreArchive(archive){
+  const d = archive.task;
+  // 不走 newScheme：空年度表应当保持为空，历史快照也不能被编辑联动。
+  const restored = {mode:d.mode, sop:{...d.sop}, schemes:d.schemes.map(s => ({
+    ...s, id:nid('s'), vols:s.vols.map(v => newVol(v.y, v.v))
+  }))};
+  Object.assign(state, restored);
+  taskName.value = d.name;
+  taskBaseline = JSON.stringify(taskSnapshot());
+  taskOrigin = '已调出 · ' + archiveTime.format(new Date(archive.savedAt));
+  sopY.value = state.sop.y;
+  sopM.value = state.sop.m;
+  syncModeControls();
+  render();
+  closeHistory();
+  historyBtn.focus();
+  toast('已调出历史任务，可以继续编辑。');
+}
+
+function requestRestore(archive){
+  if(!taskHasEdits()) return restoreArchive(archive);
+  pendingArchive = archive;
+  document.getElementById('replaceMessage').textContent = `当前任务有未保存的修改。调出「${archive.task.name}」会替换当前内容。要保留修改，请取消并先保存。`;
+  replaceDialog.showModal();
+}
+
+document.getElementById('cancelReplace').addEventListener('click', () => {
+  pendingArchive = null;
+  replaceDialog.close();
+});
+replaceDialog.addEventListener('cancel', () => { pendingArchive = null; });
+document.getElementById('confirmReplace').addEventListener('click', () => {
+  const archive = pendingArchive;
+  pendingArchive = null;
+  replaceDialog.close();
+  if(archive) restoreArchive(archive);
+});
+
 /* ===================== 示例数据 ===================== */
 function seed(){
   state.sop = {y: 2027, m: 1};
@@ -610,6 +942,8 @@ function seed(){
   ];
 }
 seed();
+syncModeControls();
+taskBaseline = JSON.stringify(taskSnapshot());
 render();
 </script>
 </body>

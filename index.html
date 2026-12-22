@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VAVE 方案计算器 v2.0.1 · 任务归档</title>
+<title>VAVE 方案计算器 v2.0.2 · 任务归档</title>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--line:#e3e8ef;--text:#1f2937;--muted:#6b7280;
       --pri:#2563eb;--good:#15803d;--bad:#dc2626;--ans:#065f46;}
@@ -83,7 +83,8 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
 .archive-field label{color:var(--folio-ink);font-weight:600}
 .archive-field input{background:#fff;border-color:var(--folio-rule)}
 .archive-state{flex:1 1 130px;align-self:end;min-width:0;padding:7px 0;color:#4b5e53;font-size:12px;overflow-wrap:anywhere}
-.archive-state[data-dirty="true"]{color:#82510d;font-weight:600}
+.archive-state [data-dirty="true"]{color:#82510d;font-weight:600}
+.archive-lifetime{display:block;color:#4b5e53;font-size:11.5px}
 .archive-actions,.archive-footer{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .archive-btn{min-height:36px;padding:6px 14px;border:1px solid var(--folio-green);border-radius:50px;
   background:transparent;color:var(--folio-green);cursor:pointer;font:inherit;font-size:13px;font-weight:600;
@@ -109,8 +110,9 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
 .archive-footer{justify-content:flex-end;margin-top:14px}
 .archive-list{list-style:none;margin:0;padding:0;max-height:44vh;overflow:auto}
 .archive-entry{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--folio-rule)}
-.archive-entry div{min-width:0;overflow-wrap:anywhere}
-.archive-entry button{flex-shrink:0}
+.archive-entry > div:first-child{min-width:0;overflow-wrap:anywhere}
+.archive-row-actions{display:flex;gap:8px;flex-shrink:0;align-items:center}
+.archive-row-actions button{white-space:nowrap}
 .archive-entry strong,.archive-entry small{display:block}
 .archive-entry small{color:#4b5e53;font-size:12px;font-variant-numeric:tabular-nums}
 .archive-empty,.archive-feedback{color:#4b5e53;margin:8px 0}
@@ -122,7 +124,7 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
 </head>
 <body>
 <div class="wrap">
-  <h1>VAVE 方案计算器 <small class="version">v2.0.1 · 任务归档版</small></h1>
+  <h1>VAVE 方案计算器 <small class="version">v2.0.2 · 任务归档版</small></h1>
   <div class="sub">逐年装车量（2027 / 2028 / …）× 单车用量 · 单灯降本 ⇄ 正向收益时间 双向求解</div>
 
   <section class="archive-tools" aria-label="任务归档">
@@ -130,7 +132,10 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
       <label for="taskName">当前任务名称</label>
       <input id="taskName" type="text" value="VAVE 示例任务" placeholder="例如：灯壳平台化降本" maxlength="80" autocomplete="off">
     </div>
-    <div class="archive-state" id="taskStatus" role="status"></div>
+    <div class="archive-state">
+      <div id="taskStatus" role="status"></div>
+      <small class="archive-lifetime">历史仅在本次打开期间保留，刷新或关闭后清空。</small>
+    </div>
     <div class="archive-actions">
       <button type="button" class="archive-btn" id="historyBtn" aria-haspopup="dialog">历史任务 <span class="archive-count" id="historyCount">0</span></button>
       <button type="button" class="archive-btn filled" id="saveTask">保存任务</button>
@@ -206,7 +211,7 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
 <dialog class="archive-dialog" id="historyDialog" aria-labelledby="historyTitle">
   <div class="archive-head">
     <h2 id="historyTitle">历史任务</h2>
-    <p>这里显示本次打开页面后保存或读入的档案。要找回之前的任务，请选择下载过的 .json 档案。</p>
+    <p>这里只保留本次打开页面后保存或导入的任务，刷新或关闭后会清空。以前下载的 .json 档案仍可导入。</p>
   </div>
   <div class="archive-body">
     <p class="archive-empty" id="historyEmpty">暂无档案。先保存当前任务，或选择已有档案。</p>
@@ -227,6 +232,16 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
       <button type="button" class="archive-btn" id="cancelReplace" autofocus>取消</button>
       <button type="button" class="archive-btn danger" id="confirmReplace">替换并调出</button>
     </div>
+  </div>
+</dialog>
+<dialog class="archive-dialog" id="deleteDialog" aria-labelledby="deleteTitle" aria-describedby="deleteMessage">
+  <div class="archive-head"><h2 id="deleteTitle">删除历史记录？</h2></div>
+  <div class="archive-confirm">
+    <p id="deleteMessage"></p>
+    <form method="dialog" class="archive-footer">
+      <button class="archive-btn" value="cancel" autofocus>取消</button>
+      <button class="archive-btn danger" value="delete">确认删除</button>
+    </form>
   </div>
 </dialog>
 <div class="toast" id="toast" aria-live="polite"></div>
@@ -634,6 +649,7 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   seed();
   taskName.value = 'VAVE 示例任务';
   taskOrigin = '本任务尚未归档';
+  activeArchive = null;
   taskBaseline = JSON.stringify(taskSnapshot());
   render();
 });
@@ -701,11 +717,14 @@ const historyFeedback = document.getElementById('historyFeedback');
 const historyFile = document.getElementById('historyFile');
 const pickArchive = document.getElementById('pickArchive');
 const replaceDialog = document.getElementById('replaceDialog');
+const deleteDialog = document.getElementById('deleteDialog');
 const archiveTime = new Intl.DateTimeFormat('zh-CN', {dateStyle:'medium', timeStyle:'medium', hour12:false});
 const taskHistory = [];
 let taskBaseline = '';
 let taskOrigin = '本任务尚未归档';
+let activeArchive = null;
 let pendingArchive = null;
+let pendingDelete = null;
 let fileRequest = 0;
 
 function taskSnapshot(name = taskName.value){
@@ -718,7 +737,7 @@ function taskSnapshot(name = taskName.value){
 function taskHasEdits(){ return JSON.stringify(taskSnapshot()) !== taskBaseline; }
 function updateTaskStatus(){
   const dirty = taskHasEdits();
-  const text = dirty ? '有未保存的修改' : taskOrigin;
+  const text = taskBaseline === null ? '历史记录已删除，当前内容未归档' : dirty ? '有未保存的修改' : taskOrigin;
   taskStatus.dataset.dirty = String(dirty);
   if(taskStatus.textContent !== text) taskStatus.textContent = text;
 }
@@ -784,55 +803,71 @@ function renderHistory(){
     load.textContent = '调出';
     load.setAttribute('aria-label', '调出 ' + task.name);
     load.addEventListener('click', () => requestRestore(entry.archive));
-    row.append(text, load);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'archive-btn danger';
+    remove.textContent = '删除';
+    remove.setAttribute('aria-label', '删除 ' + task.name);
+    remove.addEventListener('click', () => {
+      pendingDelete = entry;
+      deleteDialog.returnValue = '';
+      document.getElementById('deleteMessage').textContent = `从历史列表删除「${task.name}」？当前编辑内容和电脑上的原档案不会被删除。`;
+      deleteDialog.showModal();
+    });
+    const actions = document.createElement('div');
+    actions.className = 'archive-row-actions';
+    actions.append(remove, load);
+    row.append(text, actions);
     historyList.append(row);
   }
 }
 
-function rememberArchive(archive){
-  const key = JSON.stringify(archive);
-  const existing = taskHistory.findIndex(entry => entry.key === key);
-  if(existing < 0){
-    taskHistory.unshift({archive, key});
-    taskHistory.sort((a, b) => Date.parse(b.archive.savedAt) - Date.parse(a.archive.savedAt));
-    if(taskHistory.length > MAX_HISTORY){
-      // 保留刚读入的旧档案，以便立即调出。
-      const last = taskHistory.length - 1;
-      taskHistory.splice(taskHistory[last].key === key ? last - 1 : last, 1);
-    }
-  }
+function updateHistory(){
   document.getElementById('historyCount').textContent = taskHistory.length;
   if(historyDialog.open) renderHistory();
 }
 
-function downloadArchive(archive){
-  const data = new Blob([JSON.stringify(archive, null, 2) + '\n'], {type:'application/json'});
-  if(data.size > MAX_FILE_SIZE) throw new Error('档案超过 512 KB，请减少方案或年度行后再保存。');
-  const title = Array.from(archive.task.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')).slice(0, 36).join('');
-  const stamp = archive.savedAt.replace(/[:.]/g, '-');
-  const url = URL.createObjectURL(data);
-  const link = document.createElement('a');
-  link.download = `VAVE-${title}-${stamp}.json`;
-  link.href = url;
-  document.body.append(link);
-  try{ link.click(); }
-  finally{
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
+function rememberArchive(archive){
+  const key = JSON.stringify(archive);
+  const existing = taskHistory.find(entry => entry.key === key);
+  if(existing) return existing.archive;
+  if(taskHistory.length >= MAX_HISTORY){
+    throw new Error(`历史任务已满（${MAX_HISTORY} 条），请先删除一条不再需要的记录。`);
   }
+  taskHistory.unshift({archive, key});
+  taskHistory.sort((a, b) => Date.parse(b.archive.savedAt) - Date.parse(a.archive.savedAt));
+  updateHistory();
+  return archive;
 }
+
+deleteDialog.addEventListener('close', () => {
+  const entry = pendingDelete;
+  pendingDelete = null;
+  if(!entry || deleteDialog.returnValue !== 'delete') return;
+  const index = taskHistory.indexOf(entry);
+  if(index < 0) return;
+  taskHistory.splice(index, 1);
+  if(activeArchive === entry.archive){
+    activeArchive = null;
+    taskBaseline = null;
+    updateTaskStatus();
+  }
+  updateHistory();
+  archiveNotice(`已删除「${entry.archive.task.name}」的历史记录。`);
+  const buttons = historyList.querySelectorAll('.archive-row-actions .danger');
+  (buttons[Math.min(index, buttons.length - 1)] || document.getElementById('closeHistory')).focus();
+});
 
 document.getElementById('saveTask').addEventListener('click', () => {
   try{
     const archive = validateArchive({format:ARCHIVE_FORMAT, version:ARCHIVE_VERSION,
       savedAt:new Date().toISOString(), task:taskSnapshot(taskName.value.trim() || '未命名任务')});
-    downloadArchive(archive);
-    rememberArchive(archive);
+    activeArchive = rememberArchive(archive);
     taskName.value = archive.task.name;
     taskBaseline = JSON.stringify(taskSnapshot());
-    taskOrigin = '已生成档案 · 请确认下载';
+    taskOrigin = '已保存到本次历史';
     updateTaskStatus();
-    toast('已发起下载。请保留 .json 档案，方便下次调出。');
+    toast('已保存到历史任务。');
   } catch(err){
     taskStatus.textContent = `未能保存：${err.message}`;
     taskStatus.dataset.dirty = 'true';
@@ -896,6 +931,7 @@ function restoreArchive(archive){
   }))};
   Object.assign(state, restored);
   taskName.value = d.name;
+  activeArchive = archive;
   taskBaseline = JSON.stringify(taskSnapshot());
   taskOrigin = '已调出 · ' + archiveTime.format(new Date(archive.savedAt));
   sopY.value = state.sop.y;

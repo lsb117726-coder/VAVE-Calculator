@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VAVE 方案计算器 v2.0.2 · 任务归档</title>
+<title>VAVE 方案计算器 v2.0.3 · 任务归档</title>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--line:#e3e8ef;--text:#1f2937;--muted:#6b7280;
       --pri:#2563eb;--good:#15803d;--bad:#dc2626;--ans:#065f46;}
@@ -90,6 +90,8 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
   background:transparent;color:var(--folio-green);cursor:pointer;font:inherit;font-size:13px;font-weight:600;
   transition:background .15s,transform .15s}
 .archive-btn:hover{background:var(--folio-tint)}
+.archive-btn.new-task{background:var(--folio-tint)}
+.archive-btn.new-task:hover{background:#e6f2ed}
 .archive-btn:active{transform:scale(.95)}
 .archive-count{display:inline-block;min-width:1.6em;margin-inline-start:4px;padding:0 5px;
   border-radius:50px;background:var(--folio-tint);text-align:center;font-variant-numeric:tabular-nums}
@@ -124,7 +126,7 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
 </head>
 <body>
 <div class="wrap">
-  <h1>VAVE 方案计算器 <small class="version">v2.0.2 · 任务归档版</small></h1>
+  <h1>VAVE 方案计算器 <small class="version">v2.0.3 · 任务归档版</small></h1>
   <div class="sub">逐年装车量（2027 / 2028 / …）× 单车用量 · 单灯降本 ⇄ 正向收益时间 双向求解</div>
 
   <section class="archive-tools" aria-label="任务归档">
@@ -137,6 +139,7 @@ code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
       <small class="archive-lifetime">历史仅在本次打开期间保留，刷新或关闭后清空。</small>
     </div>
     <div class="archive-actions">
+      <button type="button" class="archive-btn new-task" id="newTask" aria-label="新建任务" title="先归档当前任务，再打开空白表单">＋ 新建任务</button>
       <button type="button" class="archive-btn" id="historyBtn" aria-haspopup="dialog">历史任务 <span class="archive-count" id="historyCount">0</span></button>
       <button type="button" class="archive-btn filled" id="saveTask">保存任务</button>
     </div>
@@ -858,20 +861,56 @@ deleteDialog.addEventListener('close', () => {
   (buttons[Math.min(index, buttons.length - 1)] || document.getElementById('closeHistory')).focus();
 });
 
+function archiveCurrentTask(){
+  const archive = validateArchive({format:ARCHIVE_FORMAT, version:ARCHIVE_VERSION,
+    savedAt:new Date().toISOString(), task:taskSnapshot(taskName.value.trim() || '未命名任务')});
+  return rememberArchive(archive);
+}
+
+function reportSaveFailure(message){
+  taskStatus.textContent = message;
+  taskStatus.dataset.dirty = 'true';
+}
+
 document.getElementById('saveTask').addEventListener('click', () => {
   try{
-    const archive = validateArchive({format:ARCHIVE_FORMAT, version:ARCHIVE_VERSION,
-      savedAt:new Date().toISOString(), task:taskSnapshot(taskName.value.trim() || '未命名任务')});
-    activeArchive = rememberArchive(archive);
-    taskName.value = archive.task.name;
+    activeArchive = archiveCurrentTask();
+    taskName.value = activeArchive.task.name;
     taskBaseline = JSON.stringify(taskSnapshot());
     taskOrigin = '已保存到本次历史';
     updateTaskStatus();
     toast('已保存到历史任务。');
   } catch(err){
-    taskStatus.textContent = `未能保存：${err.message}`;
-    taskStatus.dataset.dirty = 'true';
+    reportSaveFailure(`未能保存：${err.message}`);
   }
+});
+
+document.getElementById('newTask').addEventListener('click', () => {
+  // 先确认有历史快照可调出，再清空当前表单；不要重载页面。
+  const unchanged = !taskHasEdits();
+  if(unchanged && !activeArchive && !taskName.value && !state.schemes.length){
+    taskName.focus();
+    return;
+  }
+  const alreadySaved = activeArchive && unchanged;
+  if(!alreadySaved){
+    try{ archiveCurrentTask(); }
+    catch(err){
+      reportSaveFailure(`未能新建，当前任务已保留：${err.message}`);
+      return;
+    }
+  }
+  state.mode = 'A';
+  state.sop = {y:2027,m:1};
+  state.schemes = [];
+  taskName.value = '';
+  activeArchive = null;
+  taskBaseline = JSON.stringify(taskSnapshot());
+  taskOrigin = '新任务 · 尚未保存';
+  syncTaskControls();
+  render();
+  taskName.focus();
+  toast(alreadySaved ? '已打开新任务，上一任务已在历史中。' : '上一任务已自动保存，已打开新任务。');
 });
 
 function closeHistory(){
@@ -923,6 +962,12 @@ function syncModeControls(){
   });
 }
 
+function syncTaskControls(){
+  sopY.value = state.sop.y;
+  sopM.value = state.sop.m;
+  syncModeControls();
+}
+
 function restoreArchive(archive){
   const d = archive.task;
   // 不走 newScheme：空年度表应当保持为空，历史快照也不能被编辑联动。
@@ -934,9 +979,7 @@ function restoreArchive(archive){
   activeArchive = archive;
   taskBaseline = JSON.stringify(taskSnapshot());
   taskOrigin = '已调出 · ' + archiveTime.format(new Date(archive.savedAt));
-  sopY.value = state.sop.y;
-  sopM.value = state.sop.m;
-  syncModeControls();
+  syncTaskControls();
   render();
   closeHistory();
   historyBtn.focus();
